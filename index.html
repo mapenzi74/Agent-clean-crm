@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Pulizia Professionale</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f4f8;color:#202b3c}
+header{background:#173d63;color:white;padding:20px;text-align:center}
+nav{display:flex;flex-wrap:wrap;background:#fff;position:sticky;top:0;z-index:2}
+nav button{flex:1;padding:14px 5px;border:0;background:white;color:#173d63;font-weight:bold}
+nav button.active{background:#dceaf7}
+main{padding:15px;max-width:750px;margin:auto}
+section{display:none}
+section.active{display:block}
+.card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 7px #0001}
+input,textarea{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd4df;border-radius:7px;font-size:16px}
+button.action{background:#1767a5;color:white;border:0;padding:12px 16px;border-radius:7px;font-size:15px}
+.item{border-bottom:1px solid #ddd;padding:12px 0}
+.small{color:#667085;font-size:13px}
+.total{font-size:24px;font-weight:bold;color:#1767a5}
+</style>
+</head>
+<body>
+<header>
+<h2>CRM Pulizia Professionale</h2>
+<p>Gestione clienti e vendite</p>
+</header>
+<nav>
+<button class="active" onclick="show('clienti',this)">Clienti</button>
+<button onclick="show('agenda',this)">Agenda</button>
+<button onclick="show('ordini',this)">Ordini</button>
+<button onclick="show('mappa',this)">Mappa</button>
+</nav>
+<main>
+<section id="clienti" class="active">
+<div class="card">
+<h3>Nuovo cliente</h3>
+<input id="nome" placeholder="Nome attività">
+<input id="referenza" placeholder="Referente">
+<input id="telefono" placeholder="Telefono">
+<input id="email" placeholder="Email">
+<textarea id="note" placeholder="Note"></textarea>
+<button class="action" onclick="aggiungiCliente()">Salva cliente</button>
+</div>
+<div class="card">
+<h3>Elenco clienti</h3>
+<div id="listaClienti"></div>
+</div>
+</section>
+<section id="agenda">
+<div class="card">
+<h3>Nuovo appuntamento</h3>
+<input id="data" type="datetime-local">
+<input id="clienteApp" placeholder="Nome cliente">
+<textarea id="noteApp" placeholder="Note appuntamento"></textarea>
+<button class="action" onclick="aggiungiApp()">Salva appuntamento</button>
+</div>
+<div class="card">
+<h3>Agenda</h3>
+<div id="listaAgenda"></div>
+</div>
+</section>
+<section id="ordini">
+<div class="card">
+<h3>Registra ordine</h3>
+<input id="clienteOrd" placeholder="Nome cliente">
+<input id="importo" type="number" step="0.01" placeholder="Imponibile €">
+<button class="action" onclick="aggiungiOrdine()">Salva ordine</button>
+</div>
+<div class="card">
+<h3>Totale vendite</h3>
+<div class="total" id="totale">€ 0,00</div>
+<div style="height:14px;background:#ddd;border-radius:10px;overflow:hidden">
+<div id="barra" style="height:14px;width:0%;background:#20a464"></div>
+</div>
+<p class="small">Obiettivo: 25.000 €</p>
+<div id="listaOrdini"></div>
+</div>
+</section>
+<section id="mappa">
+<div class="card">
+<h3>Ricerca attività commerciali</h3>
+<input id="ricerca" placeholder="Es. alberghi, ristoranti, uffici">
+<button class="action" onclick="cercaMappa()">Cerca su Google Maps</button>
+</div>
+</section>
+<div class="card">
+<h3>Backup dei dati</h3>
+<button class="action" onclick="backup()">Esporta backup</button>
+<input type="file" id="fileBackup" accept=".json">
+<button class="action" onclick="ripristina()">Ripristina backup</button>
+<p class="small">I dati sono conservati nella memoria del browser di questo dispositivo. Esporta periodicamente un backup.</p>
+</div>
+</main>
+<script>
+let clienti=JSON.parse(localStorage.getItem('clienti')||'[]');
+let agenda=JSON.parse(localStorage.getItem('agenda')||'[]');
+let ordini=JSON.parse(localStorage.getItem('ordini')||'[]');
+function salva(){
+localStorage.setItem('clienti',JSON.stringify(clienti));
+localStorage.setItem('agenda',JSON.stringify(agenda));
+localStorage.setItem('ordini',JSON.stringify(ordini));
+}
+function show(id,b){
+document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+document.getElementById(id).classList.add('active');b.classList.add('active');
+}
+function aggiungiCliente(){
+let n=document.getElementById('nome').value.trim();
+if(!n){alert('Inserisci il nome attività');return}
+clienti.push({nome:n,referenza:referenza.value,telefono:telefono.value,email:email.value,note:note.value});
+salva();['nome','referenza','telefono','email','note'].forEach(x=>document.getElementById(x).value='');render();
+}
+function aggiungiApp(){
+if(!clienteApp.value.trim()||!data.value){alert('Inserisci cliente e data');return}
+agenda.push({cliente:clienteApp.value,data:data.value,note:noteApp.value});
+salva();clienteApp.value='';data.value='';noteApp.value='';render();
+}
+function aggiungiOrdine(){
+let v=Number(importo.value);
+if(!clienteOrd.value.trim()||!importo.value||v<0){alert('Inserisci cliente e importo valido');return}
+ordini.push({cliente:clienteOrd.value,importo:v});
+salva();clienteOrd.value='';importo.value='';render();
+}
+function render(){
+listaClienti.innerHTML=clienti.map(c=>`<div class="item"><b>${sicuro(c.nome)}</b><br>${sicuro(c.referenza)} · ${sicuro(c.telefono)}<br><span class="small">${sicuro(c.email)} ${sicuro(c.note)}</span></div>`).join('')||'Nessun cliente';
+listaAgenda.innerHTML=agenda.map(a=>`<div class="item"><b>${sicuro(a.cliente)}</b><br>${sicuro(a.data)}<br>${sicuro(a.note)}</div>`).join('')||'Nessun appuntamento';
+listaOrdini.innerHTML=ordini.map(o=>`<div class="item">${sicuro(o.cliente)} — € ${o.importo.toFixed(2)}</div>`).join('');
+let t=ordini.reduce((s,o)=>s+o.importo,0);
+totale.textContent='€ '+t.toLocaleString('it-IT',{minimumFractionDigits:2});
+barra.style.width=Math.min(100,t/25000*100)+'%';
+barra.style.background=t>=25000?'#20a464':'#e3a32b';
+}
+function sicuro(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function cercaMappa(){
+let q=ricerca.value.trim();if(q)window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),'_blank');
+}
+function backup(){
+let blob=new Blob([JSON.stringify({clienti,agenda,ordini},null,2)],{type:'application/json'});
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-crm.json';a.click();URL.revokeObjectURL(a.href);
+}
+function ripristina(){
+let f=fileBackup.files[0];if(!f){alert('Seleziona prima un file di backup');return}
+let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.clienti)||!Array.isArray(d.agenda)||!Array.isArray(d.ordini))throw Error();clienti=d.clienti;agenda=d.agenda;ordini=d.ordini;salva();render();alert('Backup ripristinato')}catch(e){alert('File di backup non valido')}};
+r.readAsText(f);
+}
+render();
+</script>
+</body>
+</html>
